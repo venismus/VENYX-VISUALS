@@ -116,6 +116,19 @@ jobs:
           test -f site/index.html
           grep -q 'VENYX SIGNATURE VISUALS' site/index.html
           grep -q 'venyx-signature-actions' site/index.html
+      - name: Inspect studio controls
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          s=Path("site/index.html").read_text(encoding="utf-8")
+          for term in ["Advanced", "Legacy", "advanced", "legacy", "v14LookMode", "center", "core", "logo", "text"]:
+              print("\\n===== TERM:", term, "=====")
+              hits=list(re.finditer(re.escape(term),s,re.I))[:8]
+              for m in hits:
+                  a=max(0,m.start()-350); b=min(len(s),m.end()+500)
+                  print(re.sub(r"\\s+"," ",s[a:b])[:900])
+          PY
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
