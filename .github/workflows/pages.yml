@@ -25,12 +25,16 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
+      - name: Extract application ZIP
+        run: |
+          mkdir -p site
+          unzip -o VENYX_VISUALS_GITHUB_PAGES_READY.zip -d site
+          test -f site/index.html
+          test -f site/manifest.webmanifest
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: site
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
