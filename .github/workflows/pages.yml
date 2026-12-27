@@ -129,6 +129,18 @@ jobs:
                   a=max(0,m.start()-350); b=min(len(s),m.end()+500)
                   print(re.sub(r"\\s+"," ",s[a:b])[:900])
           PY
+      - name: Inspect center overlay selectors
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          s=Path("site/index.html").read_text(encoding="utf-8")
+          for term in ["v14Advanced", "v14Legacy", "v14Center", "centerLogo", "centerText", "logoOverlay", "textOverlay", "coreRing", "v14Core", "canvasWrap"]:
+              print("\\n===== "+term+" =====")
+              for m in list(re.finditer(re.escape(term),s,re.I))[:10]:
+                  a=max(0,m.start()-220); b=min(len(s),m.end()+360)
+                  print(re.sub(r"\\s+"," ",s[a:b])[:650])
+          PY
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
