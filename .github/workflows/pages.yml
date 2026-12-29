@@ -224,7 +224,12 @@ jobs:
               i, name:frame.name(), url:frame.url(),
               errors:await frame.evaluate(() => window.__venyxWindowErrors || []).catch(() => [])
             })));
-            const scripts = await page.locator('script').evaluateAll(nodes => nodes.map((s,i)=>({i,id:s.id,src:s.src,text:s.textContent?.slice(0,120)})));
+            const scripts = await page.locator('script').evaluateAll(nodes => nodes.map((s,i)=>{
+              const text=s.textContent||'';
+              let parseError='';
+              if(!s.src && text.trim()){try{new Function(text)}catch(e){parseError=e.message}}
+              return {i,id:s.id,src:s.src,parseError,text:text.slice(0,180),nearVenyx:(()=>{const p=text.indexOf('venyx');return p<0?'':text.slice(Math.max(0,p-100),p+180)})()};
+            }));
             const sourceLine = htmlSource.split(/\\r?\\n/)[3138] || '';
             const sourceExcerpt = sourceLine.slice(Math.max(0,25109-350), 25109+350);
             throw new Error('Browser errors: ' + errors.join(' | ') + ' | frameErrors=' + JSON.stringify(frames) + ' | sourceLine3139=' + sourceExcerpt + ' | scripts=' + JSON.stringify(scripts));
