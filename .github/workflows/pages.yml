@@ -162,7 +162,13 @@ jobs:
           if (!hasDeck) throw new Error('V15 controls deck missing');
           const focusMode = await page.evaluate(() => document.body.classList.contains('focus-ui'));
           if (focusMode) throw new Error('Full controls are hidden by default');
-          if (!await page.locator('#venyxV15Deck').isVisible()) throw new Error('V15 controls deck is hidden');
+          const deckDiag = await page.locator('#venyxV15Deck').evaluate(el => ({
+            rect: (() => { const r=el.getBoundingClientRect(); return {x:r.x,y:r.y,w:r.width,h:r.height}; })(),
+            ownDisplay: getComputedStyle(el).display,
+            ownVisibility: getComputedStyle(el).visibility,
+            parentChain: (() => { const a=[]; let n=el; for(let i=0;n&&i<7;i++,n=n.parentElement){const s=getComputedStyle(n),r=n.getBoundingClientRect();a.push({tag:n.tagName,id:n.id,cls:n.className,display:s.display,visibility:s.visibility,opacity:s.opacity,rect:{w:r.width,h:r.height}})} return a; })()
+          }));
+          if (!await page.locator('#venyxV15Deck').isVisible()) throw new Error('V15 controls deck hidden: ' + JSON.stringify(deckDiag));
           await page.locator('[data-v15geometry="sphere"]').click();
           const geometry = await page.evaluate(() => window.VENYX15.getState().geometry);
           if (geometry !== 'sphere') throw new Error('3D geometry control failed: ' + geometry);
