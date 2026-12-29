@@ -76,6 +76,8 @@ jobs:
           .v14StudioMain,.v14StudioContent,.v14Pages{overflow:visible!important}
           </style>
           """
+          if 'href="./v15-style.css"' not in html or 'src="./v15-engine.js"' not in html:
+              raise SystemExit("V15 stylesheet or engine script did not attach.")
           p.write_text(html, encoding="utf-8")
           print("Removed forced center void:", removed)
           print("Published bytes:", p.stat().st_size)
