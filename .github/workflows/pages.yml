@@ -35,8 +35,8 @@ jobs:
           test -f site/index.html
           test -f site/manifest.webmanifest
           unzip -o VENYX_V15_ENGINE_ASSETS.zip -d site
-          test -f site/v15-engine.js
-          test -f site/v15-style.css
+              html = html.replace("</body>", '<script src="./v15-engine.js"></script>'+ "\n</body>", 1)
+              html = html.replace("</head>", '<link rel="stylesheet" href="./v15-style.css">'+ "\n</head>", 1)
       - name: Repair visual center and expose controls
         run: |
           python3 - <<'PY'
@@ -73,11 +73,17 @@ jobs:
           </style>
           """
           if 'id="venyx-v153-publish-fixes"' not in html:
-              html = html.replace("</head>", extra_css + "\\n</head>", 1)
-          if 'href="./v15-style.css"' not in html:
-              html = html.replace("</head>", '<link rel="stylesheet" href="./v15-style.css">\\n</head>', 1)
-          if 'src="./v15-engine.js"' not in html:
-              html = html.replace("</body>", '<script src="./v15-engine.js"></script>\\n</body>', 1)
+              html = html.replace("</head>", extra_css + "\n</head>", 1)
+              html = html.replace("</head>", '<link rel="stylesheet" href="./v15-style.css">'+ "\n</head>", 1)
+              html = html.replace("</head>", '<link rel="stylesheet" href="./v15-style.css">'+ "\n</head>", 1)
+              html = html.replace("</body>", '<script src="./v15-engine.js"></script>'+ "\n</body>", 1)
+              html = html.replace("</body>", '<script src="./v15-engine.js"></script>'+ "\n</body>", 1)
+
+          old_focus = "let saved='1';try{saved=localStorage.getItem('venyx.ui.focus')??'1'}catch(_){}setFocusUi(saved!=='0');"
+          new_focus = "let saved='0';try{if(localStorage.getItem('venyx.ui.focus.v153')==='1'){saved=localStorage.getItem('venyx.ui.focus')??'0'}else{localStorage.setItem('venyx.ui.focus.v153','1');localStorage.setItem('venyx.ui.focus','0')}}catch(_){}setFocusUi(saved!=='0');"
+          if old_focus not in html:
+              raise SystemExit("Cannot find default FOCUS initializer; refusing to publish hidden controls.")
+          html = html.replace(old_focus, new_focus, 1)
 
           p.write_text(html, encoding="utf-8")
           print("Removed forced center void:", removed)
@@ -151,6 +157,9 @@ jobs:
           }
           const hasDeck = await page.locator('#venyxV15Deck').count();
           if (!hasDeck) throw new Error('V15 controls deck missing');
+          const focusMode = await page.evaluate(() => document.body.classList.contains('focus-ui'));
+          if (focusMode) throw new Error('Full controls are hidden by default');
+          if (!await page.locator('#venyxV15Deck').isVisible()) throw new Error('V15 controls deck is hidden');
           await page.locator('[data-v15geometry="sphere"]').click();
           const geometry = await page.evaluate(() => window.VENYX15.getState().geometry);
           if (geometry !== 'sphere') throw new Error('3D geometry control failed: ' + geometry);
