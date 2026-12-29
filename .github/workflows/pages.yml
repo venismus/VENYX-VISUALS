@@ -43,8 +43,8 @@ jobs:
           html = p.read_text(encoding="utf-8")
 
           # Remove workflow-injected center masks from earlier deployments.
-          html = re.sub(r'<style id="venyx-clean-control-system">.*?</style>\\s*', '', html, flags=re.S)
-          html = re.sub(r'<script id="venyx-center-controls">.*?</script>\\s*', '', html, flags=re.S)
+          html = re.sub(r'<style id="venyx-clean-control-system">.*?</style>\s*', '', html, flags=re.S)
+          html = re.sub(r'<script id="venyx-center-controls">.*?</script>\s*', '', html, flags=re.S)
 
           # Remove the old forced dark void and its two luminous rings from the
           # abstract renderer. This is deliberately separate from user-controlled
