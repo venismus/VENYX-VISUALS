@@ -81,7 +81,8 @@ jobs:
           print("Published bytes:", p.stat().st_size)
           PY
           test -f site/index.html
-          grep -q 'venyx-v153-publish-fixes' site/index.html
+          grep -q 'v15-style.css' site/index.html
+          grep -q 'v15-engine.js' site/index.html
           if grep -q 'const voidR=' site/index.html; then exit 1; fi
       - name: Refresh PWA service worker
         run: |
