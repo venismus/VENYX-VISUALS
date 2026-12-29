@@ -103,7 +103,7 @@ jobs:
           });
           </script>"""
           if 'id="venyx-v153-relocate"' not in html:
-              html = html.replace(engine_script, relocate + "\\n" + engine_script, 1)
+              html = html.replace(engine_script, relocate + "\n" + engine_script, 1)
           if style_link not in html or engine_script not in html:
               raise SystemExit("V15 stylesheet or engine script did not attach.")
           p.write_text(html, encoding="utf-8")
@@ -196,7 +196,10 @@ jobs:
           await page.waitForTimeout(100);
           const desktopWidth = await page.evaluate(() => document.documentElement.scrollWidth);
           if (desktopWidth > 1365) throw new Error('Desktop horizontal overflow: ' + desktopWidth);
-          if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
+          if (errors.length) {
+            const scripts = await page.locator('script').evaluateAll(nodes => nodes.map((s,i)=>({i,id:s.id,src:s.src,text:s.textContent?.slice(0,120)})));
+            throw new Error('Browser errors: ' + errors.join(' | ') + ' | scripts=' + JSON.stringify(scripts));
+          }
           console.log(JSON.stringify({tabs:tabCount,v15Deck:!!hasDeck,mobileWidth,desktopWidth,errors}));
           await browser.close();
           JS
