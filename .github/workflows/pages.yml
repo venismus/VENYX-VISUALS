@@ -74,10 +74,10 @@ jobs:
           """
           if 'id="venyx-v153-publish-fixes"' not in html:
               html = html.replace("</head>", extra_css + "\n</head>", 1)
-              html = html.replace("</head>", '<link rel="stylesheet" href="./v15-style.css">'+ "\n</head>", 1)
-              html = html.replace("</head>", '<link rel="stylesheet" href="./v15-style.css">'+ "\n</head>", 1)
-              html = html.replace("</body>", '<script src="./v15-engine.js"></script>'+ "\n</body>", 1)
-              html = html.replace("</body>", '<script src="./v15-engine.js"></script>'+ "\n</body>", 1)
+          if 'href="./v15-style.css"' not in html:
+              html = html.replace("</head>", '<link rel="stylesheet" href="./v15-style.css">' + "\n</head>", 1)
+          if 'src="./v15-engine.js"' not in html:
+              html = html.replace("</body>", '<script src="./v15-engine.js"></script>' + "\n</body>", 1)
 
           old_focus = "let saved='1';try{saved=localStorage.getItem('venyx.ui.focus')??'1'}catch(_){}setFocusUi(saved!=='0');"
           new_focus = "let saved='0';try{if(localStorage.getItem('venyx.ui.focus.v153')==='1'){saved=localStorage.getItem('venyx.ui.focus')??'0'}else{localStorage.setItem('venyx.ui.focus.v153','1');localStorage.setItem('venyx.ui.focus','0')}}catch(_){}setFocusUi(saved!=='0');"
