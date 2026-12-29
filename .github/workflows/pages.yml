@@ -75,12 +75,29 @@ jobs:
           .v14StudioMain,.v14StudioContent,.v14Pages{overflow:visible!important}
           </style>
           """
-          # Relocate the generated V15 panel out of the selected tab canvas; mobile tabs can collapse to zero height.
-          v15_script = '<script src="./v15-engine.js"></script>'
-          if v15_script not in html:
-              raise SystemExit("V15 engine script link missing")
-          html = html.replace(v15_script, "", 1)
-          html = html.replace("</body>", '<script>document.addEventListener("DOMContentLoaded",()=>{const panel=document.getElementById("venyxV15Deck");const studio=document.getElementById("v14Studio");if(panel&&studio){const anchor=studio.querySelector("#v14StudioNav,.v14Nav,#v14Nav")||studio.firstElementChild;if(anchor)anchor.insertAdjacentElement("afterend",panel);else studio.prepend(panel);}});</script>'+v15_script+'</body>', 1)
+          # Attach the V15 stylesheet and engine after removing legacy overlays.
+          style_link = '<link rel="stylesheet" href="./v15-style.css">'
+          engine_script = '<script src="./v15-engine.js"></script>'
+          if style_link not in html:
+              html = html.replace("</head>", style_link + "\\n</head>", 1)
+          if engine_script not in html:
+              html = html.replace("</body>", engine_script + "\\n</body>", 1)
+
+          # Move the generated V15 panel out of the selected tab canvas; mobile tabs collapse inactive pages.
+          relocate = """<script id="venyx-v153-relocate">
+          document.addEventListener("DOMContentLoaded", () => {
+            const panel = document.getElementById("venyxV15Deck");
+            const studio = document.getElementById("v14Studio");
+            if (!panel || !studio) return;
+            const nav = studio.querySelector(".v14Nav,.v141Carousel");
+            if (nav && nav.parentElement) nav.parentElement.insertAdjacentElement("afterend", panel);
+            else studio.prepend(panel);
+          });
+          </script>"""
+          if 'id="venyx-v153-relocate"' not in html:
+              html = html.replace(engine_script, relocate + "\\n" + engine_script, 1)
+          if style_link not in html or engine_script not in html:
+              raise SystemExit("V15 stylesheet or engine script did not attach.")
           p.write_text(html, encoding="utf-8")
           print("Removed forced center void:", removed)
           print("Published bytes:", p.stat().st_size)
