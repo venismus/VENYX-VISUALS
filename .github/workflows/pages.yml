@@ -102,8 +102,9 @@ jobs:
             else studio.prepend(panel);
           });
           </script>"""
-          if 'id="venyx-v153-relocate"' not in html:
-              html = html.replace(engine_script, relocate + "\n" + engine_script, 1)
+          if 'id="venyx-v153-relocate"' in html:
+              html = re.sub(r'<script id="venyx-v153-relocate">.*?</script>\\s*', '', html, flags=re.S)
+          html = html.replace(engine_script, relocate + "\n" + engine_script, 1)
           if style_link not in html or engine_script not in html:
               raise SystemExit("V15 stylesheet or engine script did not attach.")
           p.write_text(html, encoding="utf-8")
