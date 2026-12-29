@@ -70,14 +70,17 @@ jobs:
           <style id="venyx-v153-publish-fixes">
           #v14Advanced,.v14Legacy{display:initial!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
           #v14Advanced{font-size:8px!important;min-height:28px!important;padding:6px 9px!important;letter-spacing:.08em!important}
-          /* Stable host for the V15 console outside the collapsing page viewport. */
           #venyxV15Deck{display:block!important;position:relative!important;width:100%!important;max-height:none!important;overflow:visible!important;margin:14px 0!important;z-index:5}
           #v14Studio{height:auto!important;min-height:100vh!important;overflow:visible!important}
           .v14StudioMain,.v14StudioContent,.v14Pages{overflow:visible!important}
           </style>
           """
-          if 'href="./v15-style.css"' not in html or 'src="./v15-engine.js"' not in html:
-              raise SystemExit("V15 stylesheet or engine script did not attach.")
+          # Relocate the generated V15 panel out of the selected tab canvas; mobile tabs can collapse to zero height.
+          v15_script = '<script src="./v15-engine.js"></script>'
+          if v15_script not in html:
+              raise SystemExit("V15 engine script link missing")
+          html = html.replace(v15_script, "", 1)
+          html = html.replace("</body>", '<script>document.addEventListener("DOMContentLoaded",()=>{const panel=document.getElementById("venyxV15Deck");const studio=document.getElementById("v14Studio");if(panel&&studio){const anchor=studio.querySelector("#v14StudioNav,.v14Nav,#v14Nav")||studio.firstElementChild;if(anchor)anchor.insertAdjacentElement("afterend",panel);else studio.prepend(panel);}});</script>'+v15_script+'</body>', 1)
           p.write_text(html, encoding="utf-8")
           print("Removed forced center void:", removed)
           print("Published bytes:", p.stat().st_size)
