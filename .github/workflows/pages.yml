@@ -75,19 +75,13 @@ jobs:
           .v14StudioMain,.v14StudioContent,.v14Pages{overflow:visible!important}
           </style>
           """
-          # Repair the legacy embedded Mandala editor: its srcdoc string contained raw line breaks.
-          src_start = html.find('frame.srcdoc="')
-          if src_start >= 0:
-              value_start = src_start + len('frame.srcdoc="')
-              value_end = html.find('";' + chr(10) + '  overlay.append(frame,close)', value_start)
-              if value_end < 0:
-                  value_end = html.find('";\\n  overlay.append(frame,close)', value_start)
-              if value_end < 0:
-                  raise SystemExit("Cannot safely locate embedded Mandala srcdoc terminator.")
-              raw_srcdoc = html[value_start:value_end]
-              html = html[:value_start] + raw_srcdoc.replace("\r", "\\r").replace("\n", "\\n") + html[value_end:]
-          else:
-              raise SystemExit("Embedded Mandala editor srcdoc not found.")
+          # Remove the malformed legacy Mandala integration; the V15 engine is the supported replacement.
+          html, removed_legacy_mandala = re.subn(
+              r'<script id="venyxMandalaIntegration">.*?</script>',
+              '<!-- Legacy V19 Mandala popup removed; V15 visual engine is used instead. -->',
+              html, flags=re.S, count=1
+          )
+          print("Removed malformed legacy Mandala integration:", removed_legacy_mandala)
 
           # First-run migration: show the complete control surface instead of forcing FOCUS mode.
           old_focus = "let saved='1';try{saved=localStorage.getItem('venyx.ui.focus')??'1'}catch(_){}setFocusUi(saved!=='0');"
