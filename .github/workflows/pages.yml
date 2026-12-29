@@ -70,21 +70,12 @@ jobs:
           <style id="venyx-v153-publish-fixes">
           #v14Advanced,.v14Legacy{display:initial!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
           #v14Advanced{font-size:8px!important;min-height:28px!important;padding:6px 9px!important;letter-spacing:.08em!important}
+          /* Stable host for the V15 console outside the collapsing page viewport. */
+          #venyxV15Deck{display:block!important;position:relative!important;width:100%!important;max-height:none!important;overflow:visible!important;margin:14px 0!important;z-index:5}
+          #v14Studio{height:auto!important;min-height:100vh!important;overflow:visible!important}
+          .v14StudioMain,.v14StudioContent,.v14Pages{overflow:visible!important}
           </style>
           """
-          if 'id="venyx-v153-publish-fixes"' not in html:
-              html = html.replace("</head>", extra_css + "\n</head>", 1)
-          if 'href="./v15-style.css"' not in html:
-              html = html.replace("</head>", '<link rel="stylesheet" href="./v15-style.css">' + "\n</head>", 1)
-          if 'src="./v15-engine.js"' not in html:
-              html = html.replace("</body>", '<script src="./v15-engine.js"></script>' + "\n</body>", 1)
-
-          old_focus = "let saved='1';try{saved=localStorage.getItem('venyx.ui.focus')??'1'}catch(_){}setFocusUi(saved!=='0');"
-          new_focus = "let saved='0';try{if(localStorage.getItem('venyx.ui.focus.v153')==='1'){saved=localStorage.getItem('venyx.ui.focus')??'0'}else{localStorage.setItem('venyx.ui.focus.v153','1');localStorage.setItem('venyx.ui.focus','0')}}catch(_){}setFocusUi(saved!=='0');"
-          if old_focus not in html:
-              raise SystemExit("Cannot find default FOCUS initializer; refusing to publish hidden controls.")
-          html = html.replace(old_focus, new_focus, 1)
-
           p.write_text(html, encoding="utf-8")
           print("Removed forced center void:", removed)
           print("Published bytes:", p.stat().st_size)
@@ -162,13 +153,7 @@ jobs:
           if (!hasDeck) throw new Error('V15 controls deck missing');
           const focusMode = await page.evaluate(() => document.body.classList.contains('focus-ui'));
           if (focusMode) throw new Error('Full controls are hidden by default');
-          const deckDiag = await page.locator('#venyxV15Deck').evaluate(el => ({
-            rect: (() => { const r=el.getBoundingClientRect(); return {x:r.x,y:r.y,w:r.width,h:r.height}; })(),
-            ownDisplay: getComputedStyle(el).display,
-            ownVisibility: getComputedStyle(el).visibility,
-            parentChain: (() => { const a=[]; let n=el; for(let i=0;n&&i<7;i++,n=n.parentElement){const s=getComputedStyle(n),r=n.getBoundingClientRect();a.push({tag:n.tagName,id:n.id,cls:n.className,display:s.display,visibility:s.visibility,opacity:s.opacity,rect:{w:r.width,h:r.height}})} return a; })()
-          }));
-          if (!await page.locator('#venyxV15Deck').isVisible()) throw new Error('V15 controls deck hidden: ' + JSON.stringify(deckDiag));
+          if (!await page.locator('#venyxV15Deck').isVisible()) throw new Error('V15 controls deck is hidden');
           await page.locator('[data-v15geometry="sphere"]').click();
           const geometry = await page.evaluate(() => window.VENYX15.getState().geometry);
           if (geometry !== 'sphere') throw new Error('3D geometry control failed: ' + geometry);
