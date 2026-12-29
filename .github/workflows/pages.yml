@@ -51,7 +51,7 @@ jobs:
           # center/logo/text overlays already provided by the app.
           pattern = re.compile(
               r"// premium center: luminous edge around a dark void.*?"
-              r"for\\(let k=0;k<2;k\\+\\+\\)\\{.*?ctx\\.restore\\(\\);",
+              r"for\(let k=0;k<2;k\+\+)\{.*?ctx\.restore\(\);",
               re.S
           )
           html, removed = pattern.subn(
