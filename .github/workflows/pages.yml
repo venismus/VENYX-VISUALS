@@ -75,6 +75,20 @@ jobs:
           .v14StudioMain,.v14StudioContent,.v14Pages{overflow:visible!important}
           </style>
           """
+          # Repair the legacy embedded Mandala editor: its srcdoc string contained raw line breaks.
+          src_start = html.find('frame.srcdoc="')
+          if src_start >= 0:
+              value_start = src_start + len('frame.srcdoc="')
+              value_end = html.find('";\\n  overlay.append(frame,close)', value_start)
+              if value_end < 0:
+                  value_end = html.find('";\n  overlay.append(frame,close)', value_start)
+              if value_end < 0:
+                  raise SystemExit("Cannot safely locate embedded Mandala srcdoc terminator.")
+              raw_srcdoc = html[value_start:value_end]
+              html = html[:value_start] + raw_srcdoc.replace("\\r", "\\\\r").replace("\\n", "\\\\n") + html[value_end:]
+          else:
+              raise SystemExit("Embedded Mandala editor srcdoc not found.")
+
           # First-run migration: show the complete control surface instead of forcing FOCUS mode.
           old_focus = "let saved='1';try{saved=localStorage.getItem('venyx.ui.focus')??'1'}catch(_){}setFocusUi(saved!=='0');"
           new_focus = "let saved='0';try{if(localStorage.getItem('venyx.ui.focus.v153')==='1'){saved=localStorage.getItem('venyx.ui.focus')??'0'}else{localStorage.setItem('venyx.ui.focus.v153','1');localStorage.setItem('venyx.ui.focus','0')}}catch(_){}setFocusUi(saved!=='0');"
