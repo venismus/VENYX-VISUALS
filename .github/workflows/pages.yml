@@ -35,8 +35,8 @@ jobs:
           test -f site/index.html
           test -f site/manifest.webmanifest
           unzip -o VENYX_V15_ENGINE_ASSETS.zip -d site
-              html = html.replace("</body>", '<script src="./v15-engine.js"></script>'+ "\n</body>", 1)
-              html = html.replace("</head>", '<link rel="stylesheet" href="./v15-style.css">'+ "\n</head>", 1)
+          test -f site/v15-engine.js
+          test -f site/v15-style.css
       - name: Repair visual center and expose controls
         run: |
           python3 - <<'PY'
