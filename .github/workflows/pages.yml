@@ -51,7 +51,7 @@ jobs:
           # center/logo/text overlays already provided by the app.
           pattern = re.compile(
               r"// premium center: luminous edge around a dark void.*?"
-              r"for\(let k=0;k<2;k\+\+)\{.*?ctx\.restore\(\);",
+              r"for\(let k=0;k<2;k\+\+\)\{.*?ctx\.restore\(\);",
               re.S
           )
           html, removed = pattern.subn(
@@ -70,7 +70,7 @@ jobs:
           </style>
           """
           if 'id="venyx-v153-publish-fixes"' not in html:
-              html = html.replace("</head>", extra_css + "\\n</head>", 1)
+              html = html.replace("</head>", extra_css + "\n</head>", 1)
 
           p.write_text(html, encoding="utf-8")
           print("Removed forced center void:", removed)
