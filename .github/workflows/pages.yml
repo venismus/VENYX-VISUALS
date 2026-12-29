@@ -75,6 +75,14 @@ jobs:
           .v14StudioMain,.v14StudioContent,.v14Pages{overflow:visible!important}
           </style>
           """
+          # First-run migration: show the complete control surface instead of forcing FOCUS mode.
+          old_focus = "let saved='1';try{saved=localStorage.getItem('venyx.ui.focus')??'1'}catch(_){}setFocusUi(saved!=='0');"
+          new_focus = "let saved='0';try{if(localStorage.getItem('venyx.ui.focus.v153')==='1'){saved=localStorage.getItem('venyx.ui.focus')??'0'}else{localStorage.setItem('venyx.ui.focus.v153','1');localStorage.setItem('venyx.ui.focus','0')}}catch(_){}setFocusUi(saved!=='0');"
+          if old_focus in html:
+              html = html.replace(old_focus, new_focus, 1)
+          elif "venyx.ui.focus.v153" not in html:
+              raise SystemExit("Cannot locate focus initializer; refusing to publish hidden controls.")
+
           # Attach the V15 stylesheet and engine after removing legacy overlays.
           style_link = '<link rel="stylesheet" href="./v15-style.css">'
           engine_script = '<script src="./v15-engine.js"></script>'
