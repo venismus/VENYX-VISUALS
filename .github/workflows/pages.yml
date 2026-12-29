@@ -184,7 +184,8 @@ jobs:
             }));
           });
           page.on('pageerror', error => errors.push(error.message + ' | ' + (error.stack || '')));
-          await page.goto('http://127.0.0.1:4173/', {waitUntil:'domcontentloaded'});
+          const response = await page.goto('http://127.0.0.1:4173/', {waitUntil:'domcontentloaded'});
+          const htmlSource = await response.text();
           await page.waitForTimeout(1200);
           const studio = page.locator('#v14Studio');
           if (!(await studio.count())) throw new Error('V14 studio missing');
@@ -224,7 +225,9 @@ jobs:
               errors:await frame.evaluate(() => window.__venyxWindowErrors || []).catch(() => [])
             })));
             const scripts = await page.locator('script').evaluateAll(nodes => nodes.map((s,i)=>({i,id:s.id,src:s.src,text:s.textContent?.slice(0,120)})));
-            throw new Error('Browser errors: ' + errors.join(' | ') + ' | frameErrors=' + JSON.stringify(frames) + ' | scripts=' + JSON.stringify(scripts));
+            const sourceLine = htmlSource.split(/\\r?\\n/)[3138] || '';
+            const sourceExcerpt = sourceLine.slice(Math.max(0,25109-350), 25109+350);
+            throw new Error('Browser errors: ' + errors.join(' | ') + ' | frameErrors=' + JSON.stringify(frames) + ' | sourceLine3139=' + sourceExcerpt + ' | scripts=' + JSON.stringify(scripts));
           }
           console.log(JSON.stringify({tabs:tabCount,v15Deck:!!hasDeck,mobileWidth,desktopWidth,errors}));
           await browser.close();
