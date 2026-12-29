@@ -79,13 +79,13 @@ jobs:
           src_start = html.find('frame.srcdoc="')
           if src_start >= 0:
               value_start = src_start + len('frame.srcdoc="')
-              value_end = html.find('";\\n  overlay.append(frame,close)', value_start)
+              value_end = html.find('";' + chr(10) + '  overlay.append(frame,close)', value_start)
               if value_end < 0:
-                  value_end = html.find('";\n  overlay.append(frame,close)', value_start)
+                  value_end = html.find('";\\n  overlay.append(frame,close)', value_start)
               if value_end < 0:
                   raise SystemExit("Cannot safely locate embedded Mandala srcdoc terminator.")
               raw_srcdoc = html[value_start:value_end]
-              html = html[:value_start] + raw_srcdoc.replace("\\r", "\\\\r").replace("\\n", "\\\\n") + html[value_end:]
+              html = html[:value_start] + raw_srcdoc.replace("\r", "\\r").replace("\n", "\\n") + html[value_end:]
           else:
               raise SystemExit("Embedded Mandala editor srcdoc not found.")
 
