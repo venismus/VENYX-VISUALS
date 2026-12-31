@@ -1,4 +1,4 @@
-name: Deploy VENYX VISUALS to GitHub Pages
+name: Deploy VENYX VISUALS Studio
 
 on:
   push:
@@ -25,139 +25,37 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Extract application ZIP
+      - name: Prepare standalone app
         run: |
-          mkdir -p extracted site
-          unzip -o VENYX_VISUALS_GITHUB_PAGES_READY.zip -d extracted
-          APP_DIR="$(dirname "$(find extracted -type f -name index.html -print -quit)")"
-          test -n "$APP_DIR"
-          cp -R "$APP_DIR"/. site/
-          test -f site/index.html
-          test -f site/manifest.webmanifest
-          unzip -o VENYX_V15_ENGINE_ASSETS.zip -d site
-          test -f site/v15-engine.js
-          test -f site/v15-style.css
-      - name: Repair visual center and expose controls
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          p = Path("site/index.html")
-          html = p.read_text(encoding="utf-8")
-
-          # Remove workflow-injected center masks from earlier deployments.
-          html = re.sub(r'<style id="venyx-clean-control-system">.*?</style>\s*', '', html, flags=re.S)
-          html = re.sub(r'<script id="venyx-center-controls">.*?</script>\s*', '', html, flags=re.S)
-
-          # Remove the old forced dark void and its two luminous rings from the
-          # abstract renderer. This is deliberately separate from user-controlled
-          # center/logo/text overlays already provided by the app.
-          pattern = re.compile(
-              r"// premium center: luminous edge around a dark void.*?"
-              r"for\(let k=0;k<2;k\+\+\)\{.*?ctx\.restore\(\);",
-              re.S
-          )
-          html, removed = pattern.subn(
-              "// V15.3: continuous visual field; center content is controlled separately.",
-              html,
-              count=1
-          )
-          if "const voidR=" in html or "premium center: luminous edge around a dark void" in html:
-              raise SystemExit("Forced center void remains; refusing to publish a broken visual.")
-
-          # Keep the optional legacy/advanced entry point reachable.
-          extra_css = """
-          <style id="venyx-v153-publish-fixes">
-          #v14Advanced,.v14Legacy{display:initial!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
-          #v14Advanced{font-size:8px!important;min-height:28px!important;padding:6px 9px!important;letter-spacing:.08em!important}
-          #venyxV15Deck{display:block!important;position:relative!important;width:100%!important;max-height:none!important;overflow:visible!important;margin:14px 0!important;z-index:5}
-          #v14Studio{height:auto!important;min-height:100vh!important;overflow:visible!important}
-          .v14StudioMain,.v14StudioContent,.v14Pages{overflow:visible!important}
-          </style>
-          """
-          # Remove the malformed legacy Mandala integration; the V15 engine is the supported replacement.
-          html, removed_legacy_mandala = re.subn(
-              r'<script id="venyxMandalaIntegration">.*?</script>',
-              '<!-- Legacy V19 Mandala popup removed; V15 visual engine is used instead. -->',
-              html, flags=re.S, count=1
-          )
-          print("Removed malformed legacy Mandala integration:", removed_legacy_mandala)
-
-          # First-run migration: show the complete control surface instead of forcing FOCUS mode.
-          old_focus = "let saved='1';try{saved=localStorage.getItem('venyx.ui.focus')??'1'}catch(_){}setFocusUi(saved!=='0');"
-          new_focus = "let saved='0';try{if(localStorage.getItem('venyx.ui.focus.v153')==='1'){saved=localStorage.getItem('venyx.ui.focus')??'0'}else{localStorage.setItem('venyx.ui.focus.v153','1');localStorage.setItem('venyx.ui.focus','0')}}catch(_){}setFocusUi(saved!=='0');"
-          if old_focus in html:
-              html = html.replace(old_focus, new_focus, 1)
-          elif "venyx.ui.focus.v153" not in html:
-              raise SystemExit("Cannot locate focus initializer; refusing to publish hidden controls.")
-
-          # Attach the V15 stylesheet and engine after removing legacy overlays.
-          style_link = '<link rel="stylesheet" href="./v15-style.css">'
-          engine_script = '<script src="./v15-engine.js"></script>'
-          if style_link not in html:
-              html = html.replace("</head>", style_link + "\\n</head>", 1)
-          if engine_script not in html:
-              html = html.replace("</body>", engine_script + "\\n</body>", 1)
-
-          # Move the generated V15 panel out of the selected tab canvas; mobile tabs collapse inactive pages.
-          relocate = """<script id="venyx-v153-relocate">
-          document.addEventListener("DOMContentLoaded", () => {
-            const panel = document.getElementById("venyxV15Deck");
-            const studio = document.getElementById("v14Studio");
-            if (!panel || !studio) return;
-            const nav = studio.querySelector(".v14Nav,.v141Carousel");
-            if (nav && nav.parentElement) nav.parentElement.insertAdjacentElement("afterend", panel);
-            else studio.prepend(panel);
-          });
-          </script>"""
-          if 'id="venyx-v153-relocate"' in html:
-              html = re.sub(r'<script id="venyx-v153-relocate">.*?</script>\\s*', '', html, flags=re.S)
-          html = html.replace(engine_script, relocate + "\n" + engine_script, 1)
-          if style_link not in html or engine_script not in html:
-              raise SystemExit("V15 stylesheet or engine script did not attach.")
-          p.write_text(html, encoding="utf-8")
-          print("Removed forced center void:", removed)
-          print("Published bytes:", p.stat().st_size)
-          PY
-      - name: Refresh PWA service worker
-        run: |
+          test -f index.html
+          mkdir -p site
+          cp index.html site/index.html
+          cat > site/manifest.webmanifest <<'MANIFEST'
+          {
+            "name": "VENYX VISUALS Studio",
+            "short_name": "VENYX",
+            "description": "Real-time audio visual studio",
+            "start_url": "./",
+            "display": "standalone",
+            "background_color": "#08090d",
+            "theme_color": "#08090d",
+            "icons": [{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+          }
+          MANIFEST
+          cat > site/icon.svg <<'ICON'
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#08090d"/><path d="M25 25h78L64 103z" fill="none" stroke="#a78bfa" stroke-width="7" stroke-linejoin="round"/><circle cx="64" cy="58" r="10" fill="#35d8e6"/></svg>
+          ICON
           cat > site/sw.js <<'SW'
-          const CACHE = 'venyx-v15-3-cache';
-          const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
-          self.addEventListener('install', event => {
-            event.waitUntil((async () => {
-              const cache = await caches.open(CACHE);
-              await Promise.all(CORE.map(async path => {
-                try { await cache.add(path); } catch (error) { console.warn('Optional cache miss:', path); }
-              }));
-              await self.skipWaiting();
-            })());
-          });
-          self.addEventListener('activate', event => {
-            event.waitUntil((async () => {
-              const keys = await caches.keys();
-              await Promise.all(keys.filter(key => key.startsWith('venyx-') && key !== CACHE).map(key => caches.delete(key)));
-              await self.clients.claim();
-            })());
-          });
-          self.addEventListener('fetch', event => {
-            const request = event.request;
-            if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-            const isNavigation = request.mode === 'navigate' || new URL(request.url).pathname.endsWith('/index.html');
-            if (isNavigation) {
-              event.respondWith(fetch(request).then(response => {
-                if (response.ok) caches.open(CACHE).then(cache => cache.put(request, response.clone()));
-                return response;
-              }).catch(() => caches.match(request).then(hit => hit || caches.match('./index.html'))));
-              return;
-            }
-            event.respondWith(caches.match(request).then(hit => hit || fetch(request).then(response => {
-              if (response.ok) caches.open(CACHE).then(cache => cache.put(request, response.clone()));
-              return response;
-            })));
-          });
+          const CACHE='venyx-studio-v2';
+          self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest','./icon.svg'])).then(()=>self.skipWaiting())));
+          self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+          self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;e.respondWith(fetch(e.request).then(r=>{if(r.ok)caches.open(CACHE).then(c=>c.put(e.request,r.clone()));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('./index.html'))))});
           SW
           node --check site/sw.js
+          cat >> site/index.html.tmp <<'EOF'
+          EOF
+          sed -i 's#</head>#<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"></head>#' site/index.html
+          sed -i 's#</body>#<script>if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));</script></body>#' site/index.html
       - name: Browser smoke tests
         run: |
           npm install --no-save playwright
@@ -169,66 +67,26 @@ jobs:
           import { chromium } from 'playwright';
           const browser = await chromium.launch({headless:true});
           const page = await browser.newPage({viewport:{width:390,height:844}});
-          const errors = [];
-          await page.addInitScript(() => {
-            window.__venyxWindowErrors = [];
-            window.addEventListener('error', event => window.__venyxWindowErrors.push({
-              message:event.message, source:event.filename, line:event.lineno, column:event.colno,
-              stack:event.error?.stack || ''
-            }));
-          });
-          page.on('pageerror', error => errors.push(error.message + ' | ' + (error.stack || '')));
-          const response = await page.goto('http://127.0.0.1:4173/', {waitUntil:'domcontentloaded'});
-          const htmlSource = await response.text();
-          await page.waitForTimeout(1200);
-          const studio = page.locator('#v14Studio');
-          if (!(await studio.count())) throw new Error('V14 studio missing');
-          const tabs = page.locator('#v14Studio [data-v14tab]');
-          const tabCount = await tabs.count();
-          if (tabCount < 10) throw new Error('Expected full studio modules, found ' + tabCount);
-          for (let i=0; i<tabCount; i++) {
-            await tabs.nth(i).click();
-            await page.waitForTimeout(30);
-          }
-          // The V15 engine panel belongs to VISUAL; return to that tab after cycling through all modules.
-          await page.locator('#v14Studio [data-v14tab="visual"]').click();
-          await page.waitForTimeout(150);
-          const hasDeck = await page.locator('#venyxV15Deck').count();
-          if (!hasDeck) throw new Error('V15 controls deck missing');
-          const focusMode = await page.evaluate(() => document.body.classList.contains('focus-ui'));
-          if (focusMode) throw new Error('Full controls are hidden by default');
-          if (!await page.locator('#venyxV15Deck').isVisible()) throw new Error('V15 controls deck is hidden');
-          await page.locator('[data-v15geometry="sphere"]').click();
-          const geometry = await page.evaluate(() => window.VENYX15.getState().geometry);
-          if (geometry !== 'sphere') throw new Error('3D geometry control failed: ' + geometry);
-          await page.locator('[data-v15material="holo"]').click();
-          const material = await page.evaluate(() => window.VENYX15.getState().material);
-          if (material !== 'holo') throw new Error('3D material control failed: ' + material);
-          await page.locator('[data-v15mode="hard"]').click();
-          const beatMode = await page.evaluate(() => window.VENYX15.getState().beatMode);
-          if (beatMode !== 'hard') throw new Error('Beat mode control failed: ' + beatMode);
-          const mobileWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-          if (mobileWidth > 390) throw new Error('Mobile horizontal overflow: ' + mobileWidth);
+          const errors=[];
+          page.on('pageerror',e=>errors.push(e.message));
+          await page.goto('http://127.0.0.1:4173/',{waitUntil:'networkidle'});
+          if(!(await page.locator('#visual').count())) throw new Error('Visualizer canvas missing');
+          if(!(await page.locator('[data-mode]').count()>=6)) throw new Error('Visual modes missing');
+          await page.locator('[data-mode="radial"]').click();
+          if((await page.locator('#modeLabel').textContent())!=='RADIAL') throw new Error('Mode selection failed');
+          await page.locator('[data-preset="arctic"]').click();
+          await page.locator('#brandInput').fill('VENYX TEST');
+          if((await page.locator('#brandPreview').textContent())!=='VENYX TEST') throw new Error('Overlay text control failed');
+          await page.locator('#overlayToggle').uncheck();
+          if(!await page.locator('#centerOverlay').evaluate(e=>e.classList.contains('hide'))) throw new Error('Overlay visibility control failed');
+          await page.locator('#resetBtn').click();
+          const mobileWidth=await page.evaluate(()=>document.documentElement.scrollWidth);
+          if(mobileWidth>390) throw new Error('Mobile horizontal overflow: '+mobileWidth);
           await page.setViewportSize({width:1365,height:768});
-          await page.waitForTimeout(100);
-          const desktopWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-          if (desktopWidth > 1365) throw new Error('Desktop horizontal overflow: ' + desktopWidth);
-          if (errors.length) {
-            const frames = await Promise.all(page.frames().map(async (frame,i) => ({
-              i, name:frame.name(), url:frame.url(),
-              errors:await frame.evaluate(() => window.__venyxWindowErrors || []).catch(() => [])
-            })));
-            const scripts = await page.locator('script').evaluateAll(nodes => nodes.map((s,i)=>{
-              const text=s.textContent||'';
-              let parseError='';
-              if(!s.src && text.trim()){try{new Function(text)}catch(e){parseError=e.message}}
-              return {i,id:s.id,src:s.src,parseError,text:text.slice(0,180),nearVenyx:(()=>{const p=text.indexOf('venyx');return p<0?'':text.slice(Math.max(0,p-100),p+180)})()};
-            }));
-            const sourceLine = htmlSource.split(/\\r?\\n/)[3138] || '';
-            const sourceExcerpt = sourceLine.slice(Math.max(0,25109-350), 25109+350);
-            throw new Error('Browser errors: ' + errors.join(' | ') + ' | frameErrors=' + JSON.stringify(frames) + ' | sourceLine3139=' + sourceExcerpt + ' | scripts=' + JSON.stringify(scripts));
-          }
-          console.log(JSON.stringify({tabs:tabCount,v15Deck:!!hasDeck,mobileWidth,desktopWidth,errors}));
+          const desktopWidth=await page.evaluate(()=>document.documentElement.scrollWidth);
+          if(desktopWidth>1365) throw new Error('Desktop horizontal overflow: '+desktopWidth);
+          if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
+          console.log(JSON.stringify({modes:await page.locator('[data-mode]').count(),mobileWidth,desktopWidth,errors}));
           await browser.close();
           JS
       - name: Upload site
