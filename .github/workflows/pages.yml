@@ -86,6 +86,18 @@ jobs:
           if(!composite.exists||!composite.width||!composite.height||composite.dataUrlLength<1000||!composite.videoCapture) throw new Error('Composite export canvas failed: '+JSON.stringify(composite));
           if(!await page.locator('#exportBtn').evaluate(e=>typeof e.onclick==='function')) throw new Error('PNG export action is not connected');
           await page.locator('#exportBtn').click();
+          const recordingReady=await page.evaluate(()=>!!window.MediaRecorder&&!!window.__venyxCaptureCanvas?.captureStream);
+          if(!recordingReady) throw new Error('MediaRecorder or composite capture stream unavailable');
+          await page.evaluate(async()=>{const ac=new AudioContext(),an=ac.createAnalyser(),osc=ac.createOscillator(),gain=ac.createGain();an.fftSize=256;gain.gain.value=.08;osc.frequency.value=110;osc.connect(gain);gain.connect(an);an.connect(ac.destination);osc.start();await ac.resume();window.__venyxAudioContext=ac;window.__venyxAnalyser=an;window.__venyxMicActive=true;window.__venyxTestOscillator=osc;window.__venyxTestAudioContext=ac});
+          const downloadPromise=page.waitForEvent('download',{timeout:10000});
+          await page.locator('#recordBtn').click();
+          if(!(await page.locator('#recordBtn').textContent()).includes('Stop')) throw new Error('Recorder did not enter recording state');
+          await page.waitForTimeout(1200);
+          await page.locator('#recordBtn').click();
+          const recordingDownload=await downloadPromise;
+          if(!/\\.(webm|mp4)$/i.test(recordingDownload.suggestedFilename())) throw new Error('Unexpected recording format: '+recordingDownload.suggestedFilename());
+          await page.evaluate(()=>{window.__venyxTestOscillator?.stop();window.__venyxTestAudioContext?.close();window.__venyxMicActive=false});
+          if(!await page.locator('#recordBtn').isEnabled()) throw new Error('Recorder button was not restored after export');
           await page.locator('[data-beat="pump"]').click();
           if(!await page.locator('[data-beat="pump"]').evaluate(e=>e.classList.contains('selected'))) throw new Error('Beat mode selection failed');
           await page.locator('#punch').fill('72');
