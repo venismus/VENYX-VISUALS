@@ -27,7 +27,7 @@ let ac=null,analyser=null,source=null,micStream=null,micSource=null,data=null,wa
 const presets={ultraviolet:{color:'#a78bfa',bg:'#05060a',mode:'spectrum'},emerald:{color:'#56e39a',bg:'#071312',mode:'radial'},arctic:{color:'#35d8e6',bg:'#071019',mode:'wave'},sunset:{color:'#ff6c9c',bg:'#160b12',mode:'particles'}};
 function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.floor(r.width*d));canvas.height=Math.max(1,Math.floor(r.height*d));ctx.setTransform(d,0,0,d,0,0)}
 new ResizeObserver(resize).observe(canvas);resize();
-function setupAudio(){if(ac)return;ac=new(window.AudioContext||window.webkitAudioContext)();analyser=ac.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=smoothing;data=new Uint8Array(analyser.frequencyBinCount);wave=new Uint8Array(analyser.fftSize)}
+function setupAudio(){if(ac)return;ac=new(window.AudioContext||window.webkitAudioContext)();analyser=ac.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=smoothing;window.__venyxAnalyser=analyser;window.__venyxAudioContext=ac;data=new Uint8Array(analyser.frequencyBinCount);wave=new Uint8Array(analyser.fftSize)}
 function connectAudio(){setupAudio();window.__venyxAnalyser=analyser;window.__venyxAudioContext=ac;if(!source){source=ac.createMediaElementSource(audio);source.connect(analyser);analyser.connect(ac.destination)}}
 function setStatus(t){$('status').textContent=t}
 function updateLive(){ $('liveState').textContent=micStream?'MIC INPUT':playing?'AUDIO PLAYING':'STANDBY'}
