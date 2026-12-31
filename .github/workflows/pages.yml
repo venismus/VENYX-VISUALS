@@ -82,6 +82,10 @@ jobs:
           await page.locator('#overlayToggle').uncheck();
           if(!await page.locator('#centerOverlay').evaluate(e=>e.classList.contains('hide'))) throw new Error('Overlay visibility control failed');
           await page.locator('#resetBtn').click();
+          const composite=await page.evaluate(()=>{const c=window.__venyxCaptureFrame?.();return {exists:!!c,width:c?.width||0,height:c?.height||0,dataUrlLength:c?.toDataURL('image/png').length||0,videoCapture:!!c?.captureStream}});
+          if(!composite.exists||!composite.width||!composite.height||composite.dataUrlLength<1000||!composite.videoCapture) throw new Error('Composite export canvas failed: '+JSON.stringify(composite));
+          const png=await page.waitForEvent('download',()=>page.locator('#exportBtn').click());
+          if(!png.suggestedFilename().endsWith('.png')) throw new Error('PNG export filename invalid');
           await page.locator('[data-beat="pump"]').click();
           if(!await page.locator('[data-beat="pump"]').evaluate(e=>e.classList.contains('selected'))) throw new Error('Beat mode selection failed');
           await page.locator('#punch').fill('72');
@@ -102,7 +106,7 @@ jobs:
           const desktopWidth=await page.evaluate(()=>document.documentElement.scrollWidth);
           if(desktopWidth>1365) throw new Error('Desktop horizontal overflow: '+desktopWidth);
           if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
-          console.log(JSON.stringify({modes:await page.locator('[data-mode]').count(),tested3D:['tunnel','prism','grid3d'],webglReady:await page.evaluate(()=>window.__venyxWebGLReady===true),mobileWidth,desktopWidth,errors}));
+          console.log(JSON.stringify({modes:await page.locator('[data-mode]').count(),tested3D:['tunnel','prism','grid3d'],webglReady:await page.evaluate(()=>window.__venyxWebGLReady===true),compositeExport:composite,mobileWidth,desktopWidth,errors}));
           await browser.close();
           JS
       - name: Upload site
