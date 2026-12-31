@@ -65,14 +65,14 @@ jobs:
           trap "kill $SERVER_PID" EXIT
           node --input-type=module <<'JS'
           import { chromium } from 'playwright';
-          const browser = await chromium.launch({headless:true});
+          const browser = await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-webgl']});
           const page = await browser.newPage({viewport:{width:390,height:844}});
           const errors=[];
           page.on('pageerror',e=>errors.push(e.message));
           await page.goto('http://127.0.0.1:4173/',{waitUntil:'networkidle'});
           if(!(await page.locator('#visual').count())) throw new Error('Visualizer canvas missing');
           if(!(await page.locator('[data-mode]').count()>=9)) throw new Error('Visual modes missing');
-          for (const mode of ['tunnel','prism','grid3d']) { await page.locator('[data-mode="'+mode+'"]').click(); if((await page.locator('#modeLabel').textContent())!==mode.toUpperCase()) throw new Error('3D mode failed: '+mode); }
+          for (const mode of ['tunnel','prism','grid3d']) { await page.locator('[data-mode="'+mode+'"]').click(); if((await page.locator('#modeLabel').textContent())!==mode.toUpperCase()) throw new Error('3D mode failed: '+mode); if(await page.evaluate(()=>window.__venyxWebGLReady===true) && !await page.locator('#stage').evaluate(e=>e.classList.contains('webgl-active'))) throw new Error('WebGL canvas did not activate for '+mode); }
           await page.locator('[data-mode="spectrum"]').click();
           await page.locator('[data-mode="radial"]').click();
           if((await page.locator('#modeLabel').textContent())!=='RADIAL') throw new Error('Mode selection failed');
@@ -102,7 +102,7 @@ jobs:
           const desktopWidth=await page.evaluate(()=>document.documentElement.scrollWidth);
           if(desktopWidth>1365) throw new Error('Desktop horizontal overflow: '+desktopWidth);
           if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
-          console.log(JSON.stringify({modes:await page.locator('[data-mode]').count(),tested3D:['tunnel','prism','grid3d'],mobileWidth,desktopWidth,errors}));
+          console.log(JSON.stringify({modes:await page.locator('[data-mode]').count(),tested3D:['tunnel','prism','grid3d'],webglReady:await page.evaluate(()=>window.__venyxWebGLReady===true),mobileWidth,desktopWidth,errors}));
           await browser.close();
           JS
       - name: Upload site
