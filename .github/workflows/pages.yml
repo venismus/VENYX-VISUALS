@@ -95,7 +95,7 @@ jobs:
           await page.waitForTimeout(1200);
           await page.locator('#recordBtn').click();
           const recordingDownload=await downloadPromise;
-          if(!/\\.(webm|mp4)$/i.test(recordingDownload.suggestedFilename())) throw new Error('Unexpected recording format: '+recordingDownload.suggestedFilename());
+          if(!/\.(webm|mp4)$/i.test(recordingDownload.suggestedFilename())) throw new Error('Unexpected recording format: '+recordingDownload.suggestedFilename());
           await page.evaluate(()=>{window.__venyxTestOscillator?.stop();window.__venyxTestAudioContext?.close();window.__venyxMicActive=false});
           if(!await page.locator('#recordBtn').isEnabled()) throw new Error('Recorder button was not restored after export');
           await page.locator('[data-beat="pump"]').click();
