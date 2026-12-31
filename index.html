@@ -121,6 +121,7 @@ try{program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,v
 function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.floor(r.width*d)),h=Math.max(1,Math.floor(r.height*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}}
 new ResizeObserver(resize).observe(stage);resize();
 function addLine(a,b,out){out.push(...a,...b)}
+function gridLines(t,energy){const out=[],rows=28,cols=52,wave=(x,z)=>-.92+Math.sin(x*3.1+t*.0015-z*2.4)*(.025+energy*.17)+Math.max(0,energy-.12)*.22*Math.exp(-Math.abs(x)*.8);for(let j=0;j<=rows;j++){const z=-1.05+j*.085;for(let i=0;i<cols;i++){const x0=-1.85+i*.072,x1=x0+.072;addLine([x0,wave(x0,z),z],[x1,wave(x1,z),z],out)}}for(let i=0;i<=cols;i++){const x=-1.85+i*.072;for(let j=0;j<rows;j++){const z0=-1.05+j*.085,z1=z0+.085;addLine([x,wave(x,z0),z0],[x,wave(x,z1),z1],out)}}return new Float32Array(out)}
 function frame(t){resize();const mode=document.querySelector('[data-mode].selected')?.dataset.mode||'tunnel';if(!['tunnel','prism','grid3d'].includes(mode)){requestAnimationFrame(frame);return}
 const a=window.__venyxAnalyser;let energy=0;if(a){const d=new Uint8Array(a.frequencyBinCount);a.getByteFrequencyData(d);for(let i=0;i<Math.min(24,d.length);i++)energy+=d[i]/255;energy/=24}
 const intensity=(+document.getElementById('intensity').value||70)/70,scale=mode==='prism'?.72:mode==='grid3d'?.85:.78;
