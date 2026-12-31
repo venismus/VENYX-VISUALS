@@ -88,7 +88,7 @@ jobs:
           await page.locator('#exportBtn').click();
           const recordingReady=await page.evaluate(()=>!!window.MediaRecorder&&!!document.querySelector('#visual')?.captureStream);
           if(!recordingReady) throw new Error('MediaRecorder or composite capture stream unavailable');
-          await page.evaluate(async()=>{const ac=new AudioContext(),an=ac.createAnalyser(),osc=ac.createOscillator(),gain=ac.createGain();an.fftSize=256;gain.gain.value=.08;osc.frequency.value=110;osc.connect(gain);gain.connect(an);an.connect(ac.destination);osc.start();await ac.resume();window.__venyxAudioContext=ac;window.__venyxAnalyser=an;window.__venyxMicActive=true;window.__venyxTestOscillator=osc;window.__venyxTestAudioContext=ac;const canvas=document.querySelector('#visual');window.__venyxCaptureCanvas=canvas;canvas.captureStream=canvas.captureStream.bind(canvas);});
+          await page.evaluate(async()=>{const canvas=document.querySelector('#visual');canvas.captureStream=canvas.captureStream.bind(canvas);window.__venyxCaptureCanvas=canvas;window.__venyxMicActive=true;const ac=new AudioContext();await ac.resume();window.__venyxAudioContext=ac;window.__venyxAnalyser=ac.createAnalyser();window.__venyxAnalyser.fftSize=256;});
           const downloadPromise=page.waitForEvent('download',{timeout:10000});
           await page.locator('#recordBtn').click();
           await page.waitForFunction(()=>document.querySelector('#recordStatus').textContent==='Recording visual + audio',{timeout:5000}).catch(()=>{});
